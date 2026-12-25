@@ -19,6 +19,7 @@ typedef struct {
 } clock_internal_tempo_t;
 
 static pthread_t clock_internal_thread;
+static std::atomic<bool> clock_internal_thread_stop{false};
 static bool clock_internal_thread_started = false;
 static clock_reference_t clock_internal_reference;
 static bool clock_internal_restarted;
@@ -31,7 +32,6 @@ static pthread_mutex_t clock_internal_tempo_lock;
 static bool clock_internal_threadless = false;
 static uint64_t clock_internal_test_ticks = 0;
 static std::atomic<uint64_t> clock_internal_published_ticks{0};
-static volatile bool clock_internal_thread_stop = false;
 static volatile double clock_internal_last_sleep_s = 0.0;
 static volatile double clock_internal_last_next_tick_time = 0.0;
 static volatile double clock_internal_last_current_time = 0.0;
@@ -81,12 +81,10 @@ static void *clock_internal_thread_run(void *p) {
     next_tick_time = current_time;
 
     while (true) {
-#ifdef NORNS_TEST
-        // allow tests to stop the thread loop cleanly.
+        // Stop before releasing the JACK clock client.
         if (clock_internal_thread_stop) {
             break;
         }
-#endif
         current_time = clock_get_system_time();
 
         pthread_mutex_lock(&clock_internal_tempo_lock);
@@ -161,7 +159,16 @@ static void clock_internal_start() {
     clock_internal_thread_started = true;
 }
 
+void clock_internal_deinit() {
+    clock_internal_thread_stop = true;
+    if (clock_internal_thread_started) {
+        pthread_join(clock_internal_thread, NULL);
+        clock_internal_thread_started = false;
+    }
+}
+
 void clock_internal_init() {
+    clock_internal_thread_stop = false;
     pthread_mutex_init(&clock_internal_tempo_lock, NULL);
     clock_internal_set_tempo(120);
     clock_reference_init(&clock_internal_reference);
