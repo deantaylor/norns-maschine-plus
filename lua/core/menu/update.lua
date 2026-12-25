@@ -117,8 +117,8 @@ end
 local function get_update()
   _menu.redraw()
   if native then
-    local version = tostring(releases[m.install].version)
-    if not version:match("^%d%d%d%d%d%d$") then
+    local version = m.install == "reinstall" and "reinstall" or tostring(releases[m.install].version)
+    if version ~= "reinstall" and not version:match("^%d%d%d%d%d%d$") then
       m.stage = m.constants.MESSAGE
       m.message = "invalid release"
       _menu.redraw()
@@ -299,7 +299,14 @@ end
 
 
 m.enc = function(n,delta)
-  if n==2 and delta<0 then m.install = "stable" else m.install = "beta" end
+  if native and m.alt then
+    if n ~= 2 or delta == 0 then return end
+    local choices = {"stable", "beta", "reinstall"}
+    local index = m.install == "stable" and 1 or (m.install == "beta" and 2 or 3)
+    m.install = choices[math.max(1, math.min(3, index + (delta > 0 and 1 or -1)))]
+  else
+    if n==2 and delta<0 then m.install = "stable" else m.install = "beta" end
+  end
   if m.stage == m.constants.CONFIRM then
     _menu.redraw()
   end
@@ -328,6 +335,11 @@ m.redraw = function()
       screen.move(0,40)
       screen.level(m.install=="beta" and 15 or 1)
       screen.text("beta-"..releases.beta.version)
+      if native then
+        screen.move(0,50)
+        screen.level(m.install=="reinstall" and 15 or 1)
+        screen.text("reinstall current")
+      end
     end
   elseif m.stage == m.constants.UPDATE then
     draw_dots("downloading")
