@@ -31,8 +31,18 @@ while read -r commit; do
     fi
 done < <(git -C "$stage" log --first-parent --format=%H "$upstream" -- update/version.txt)
 test -n "$target"
-git -C "$stage" merge-base HEAD "$target" >/dev/null
-git -C "$stage" -c user.name="Norns native updater" -c user.email="native-update@localhost" merge --no-edit "$target"
+current=$(git -C "$stage" show HEAD:update/version.txt | tr -d '[:space:]')
+[[ "$current" =~ ^[0-9]{6}$ ]]
+if (( 10#$version > 10#$current )); then
+    git -C "$stage" merge-base HEAD "$target" >/dev/null
+    git -C "$stage" -c user.name="Norns native updater" -c user.email="native-update@localhost" merge --no-edit "$target"
+else
+    echo "Keeping current upstream build $current (requested $version)"
+fi
+installed=$(git -C "$REPO" show HEAD:update/version.txt | tr -d '[:space:]')
+candidate=$(git -C "$stage" show HEAD:update/version.txt | tr -d '[:space:]')
+[[ "$installed" =~ ^[0-9]{6}$ && "$candidate" =~ ^[0-9]{6}$ ]]
+(( 10#$candidate >= 10#$installed ))
 if [ "$(git -C "$stage" rev-parse HEAD^{tree})" = "$(git -C "$REPO" rev-parse HEAD^{tree})" ]; then
     ok=1
     echo "native-update: unchanged" >&3
