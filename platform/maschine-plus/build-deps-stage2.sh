@@ -36,6 +36,19 @@ cd libmonome
 python3 waf configure --prefix="$PREFIX"
 python3 waf build -j"$JOBS"
 python3 waf install
+test -e "$PREFIX/lib/libmonome.so"
+test -f "$PREFIX/include/monome.h"
+cat > "$PREFIX/lib/pkgconfig/libmonome.pc" <<PC
+prefix=$PREFIX
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+Name: libmonome
+Description: Monome device library
+Version: 1.4.11
+Libs: -L\${libdir} -lmonome
+Cflags: -I\${includedir}
+PC
+pkg-config --exists libmonome
 cd "$SRC"
 if [ ! -d avahi/.git ]; then
     git clone --depth 1 --branch v0.8 https://github.com/avahi/avahi.git
@@ -51,4 +64,5 @@ make -C avahi-client -j"$JOBS"
 make -C avahi-client install
 make -C avahi-compat-libdns_sd -j"$JOBS"
 make -C avahi-compat-libdns_sd install
+pkg-config --modversion avahi-compat-libdns_sd
 printf '\nStage 2 complete.\n'
