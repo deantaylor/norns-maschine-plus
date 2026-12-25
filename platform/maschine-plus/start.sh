@@ -1,5 +1,9 @@
 #!/bin/bash
 set -eu
+if [ "$(id -un)" != we ]; then
+    echo 'Start Norns with systemctl start norns-native (runtime must run as we).' >&2
+    exit 1
+fi
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 . "$HERE/shared-env.sh"
@@ -30,8 +34,8 @@ for cmd in setsid jackd jack_lsp jack_connect sclang; do command -v "$cmd" >/dev
 test -x "$REPO/build/norns/norns"
 WRAPPER="$REPO/build/ws-wrapper/ws-wrapper"
 test -x "$WRAPPER"
-# Consoles execute code as the runtime user; default to loopback only.
-CONSOLE_HOST=${NORNS_CONSOLE_HOST:-127.0.0.1}
+# Consoles execute code as we; expose them on the network as on stock Norns.
+CONSOLE_HOST=${NORNS_CONSOLE_HOST:-0.0.0.0}
 if pgrep -x norns >/dev/null || pgrep -x sclang >/dev/null || pgrep -x jackd >/dev/null; then
     echo "Stop existing Norns, SuperCollider and JACK processes before launching."
     exit 1
@@ -41,7 +45,7 @@ version=$(tr -d '[:space:]' < "$REPO/update/version.txt")
 [[ "$version" =~ ^[0-9]{6}$ ]] || { echo "Invalid Norns build version"; exit 1; }
 printf '%s\n' "$version" > "$HOME/version.txt.tmp"
 mv "$HOME/version.txt.tmp" "$HOME/version.txt"
-JACK_PID= SC_PID= NORNS_PID= MAIDEN_PID= DEMO_ACTIVE=0
+JACK_PID= SC_PID= NORNS_PID= MAIDEN_PID=
 stop_runtime() {
     for p in "$MAIDEN_PID" "$NORNS_PID" "$SC_PID" "$JACK_PID"; do
         if [ -n "$p" ]; then
@@ -54,12 +58,14 @@ stop_runtime() {
 cleanup() {
     trap - EXIT INT TERM
     stop_runtime
-    if [ "$DEMO_ACTIVE" = 1 ]; then systemctl start ni-maschine-plus-demo || true; fi
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-if systemctl is-active --quiet ni-maschine-plus-demo; then DEMO_ACTIVE=1; systemctl stop ni-maschine-plus-demo; fi
+if systemctl is-active --quiet ni-maschine-plus-demo; then
+    echo "NI demo is active; use the norns-native service." >&2
+    exit 1
+fi
 while true; do
     setsid jackd -R -d alsa -d hw:Plus -r 48000 -p 128 -n 2 >"$HOME/logs/jack.log" 2>&1 &
     JACK_PID=$!
@@ -115,7 +121,7 @@ while true; do
         ln -sfn "$NEXT" "$UPDATE_ROOT/active"
         ln -sfn "$NEXT" "$HOME/norns"
         rm -f "$UPDATE_ROOT/pending"
-        # Restore demo ownership before handing off to the new launcher.
+        # The outer systemd service retains demo ownership across updates.
         cleanup
         rm -f "$UPDATE_ROOT/trial-ready"
         trial_status=0
