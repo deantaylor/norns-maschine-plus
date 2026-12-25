@@ -27,8 +27,15 @@ autobuild() {
 }
 fetch libevdev https://gitlab.freedesktop.org/libevdev/libevdev.git libevdev-1.13.3
 autobuild --disable-tests
-fetch libgpiod https://git.kernel.org/pub/scm/libs/libgpiod/libgpiod.git v1.6.4
+pkg-config --exists libevdev
+cd "$SRC"
+if [ ! -f libgpiod-1.6.4.tar.xz ]; then
+    curl -fL https://www.kernel.org/pub/software/libs/libgpiod/libgpiod-1.6.4.tar.xz -o libgpiod-1.6.4.tar.xz
+fi
+tar -xf libgpiod-1.6.4.tar.xz
+cd libgpiod-1.6.4
 autobuild --disable-tools
+pkg-config --exists libgpiod
 fetch liblo https://github.com/radarsat1/liblo.git 0.32
 autobuild --disable-doc
 pkg-config --exists liblo
@@ -36,4 +43,7 @@ fetch nng https://github.com/nanomsg/nng.git v1.8.0
 cmake -S . -B build -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=ON -DNNG_TESTS=OFF -DNNG_TOOLS=OFF
 cmake --build build -j"$JOBS"
 cmake --install build
+for p in libevdev libgpiod liblo; do pkg-config --modversion "$p"; done
+ test -f "$PREFIX/include/nng/nng.h"
+ test -e "$PREFIX/lib/libnng.so"
 printf '\nInitial dependency stage complete.\n'
