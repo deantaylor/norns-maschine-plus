@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+[ "$(id -un)" = we ] || { echo 'Native updates must run as we' >&2; exit 1; }
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 . "$HERE/shared-env.sh"
@@ -17,7 +18,7 @@ git -C "$REPO" diff --cached --quiet
 git clone --no-hardlinks --no-checkout "$REPO" "$stage"
 git -C "$stage" checkout --detach "$(git -C "$REPO" rev-parse HEAD)"
 if [ "$version" != reinstall ]; then
- git -C "$stage" fetch https://github.com/deantaylor/norns-maschine-plus.git maschine-plus-native
+ git -C "$stage" fetch --no-recurse-submodules https://github.com/deantaylor/norns-maschine-plus.git maschine-plus-native
 patches=$(git -C "$stage" rev-parse FETCH_HEAD)
 git -C "$stage" -c user.name="Norns native updater" -c user.email="native-update@localhost" merge --no-edit "$patches"
 git -C "$stage" fetch https://github.com/monome/norns.git main
