@@ -53,9 +53,9 @@ encoders.process = function(n,d)
   if math.abs(encoders.tick[n]) >= encoders.sens[n] then
     local val = encoders.tick[n] / encoders.sens[n]
 		val = (val > 0) and math.floor(val) or math.ceil(val)
-    encoders.callback(n,val)
+    if type(encoders.callback) == 'function' then encoders.callback(n,val) end
     encoders.tick[n] = math.fmod(encoders.tick[n],encoders.sens[n])
-    screen.ping()
+    if screen and screen.ping then screen.ping() end
 	end
 end
 
@@ -75,9 +75,9 @@ encoders.process_with_accel = function(n,d)
   if math.abs(encoders.tick[n]) >= encoders.sens[n] then
     local val = encoders.tick[n] / encoders.sens[n]
 		val = (val > 0) and math.floor(val) or math.ceil(val)
-    encoders.callback(n,val)
+    if type(encoders.callback) == 'function' then encoders.callback(n,val) end
     encoders.tick[n] = math.fmod(encoders.tick[n],encoders.sens[n])
-    screen.ping()
+    if screen and screen.ping then screen.ping() end
   end
 end
 
