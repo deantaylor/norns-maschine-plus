@@ -55,6 +55,14 @@ void matron_cleanup(void) {
     i2c_deinit();
     battery_deinit();
     stat_deinit();
+#ifdef NORNS_MASCHINE_PLUS
+    clock_internal_deinit();
+#if HAVE_ABLETON_LINK
+    clock_link_deinit();
+#endif
+    clock_scheduler_stop();
+    clock_scheduler_join();
+#endif
     jack_client_deinit();
 #ifndef NORNS_MASCHINE_PLUS
     ssd1322_deinit();
