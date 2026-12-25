@@ -1,3 +1,4 @@
+#include <atomic>
 #include <pthread.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -12,6 +13,7 @@
 #include "clock_link.h"
 
 static pthread_t clock_link_thread;
+static std::atomic<bool> clock_link_stopping{false};
 
 static struct clock_link_shared_data_t {
     double quantum;
@@ -88,12 +90,13 @@ static void *clock_link_run(void *p) {
 
     state = abl_link_create_session_state();
 
-    while (true) {
+    while (!clock_link_stopping) {
         clock_link_step(state);
 
         usleep(1000000 / 100);
     }
 
+    abl_link_destroy_session_state(state);
     return NULL;
 }
 
@@ -102,7 +105,13 @@ void clock_link_init() {
     clock_reference_init(&clock_link_reference);
 }
 
+void clock_link_deinit() {
+    clock_link_stopping = true;
+    pthread_join(clock_link_thread, NULL);
+}
+
 void clock_link_start() {
+    clock_link_stopping = false;
     pthread_attr_t attr;
     pthread_attr_init(&attr);
 
