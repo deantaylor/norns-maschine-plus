@@ -118,6 +118,9 @@ local function get_update()
   _menu.redraw()
   if native then
     local version = m.install == "reinstall" and "reinstall" or tostring(releases[m.install].version)
+    if version ~= "reinstall" and tonumber(version) and tonumber(norns.version.update) then
+      version = tostring(math.max(tonumber(version), tonumber(norns.version.update)))
+    end
     if version ~= "reinstall" and not version:match("^%d%d%d%d%d%d$") then
       m.stage = m.constants.MESSAGE
       m.message = "invalid release"
@@ -325,7 +328,11 @@ m.redraw = function()
   screen.move(64,40)
   if m.stage == m.constants.CONFIRM then
     if m.alt==false then
-      screen.text_center("update found: "..releases.stable.version)
+      if native and tonumber(norns.version.update) >= tonumber(releases.stable.version) then
+        screen.text_center("Maschine+ update")
+      else
+        screen.text_center("update found: "..releases.stable.version)
+      end
       screen.move(64,50)
       screen.text_center("install?")
     else
