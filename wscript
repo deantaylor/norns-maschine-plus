@@ -20,6 +20,7 @@ def get_version_hash():
 
 def options(opt):
     opt.load('compiler_c compiler_cxx waf_unit_test')
+    opt.add_option('--maschine-plus', action='store_true', default=False)
     opt.add_option('--desktop', action='store_true', default=False)
     opt.add_option('--release', action='store_true', default=False,
         help='enable specific arm target architecture optimizations')
@@ -122,6 +123,13 @@ def configure(conf):
         conf.env.TARGET_ARCH = 'arm64'
     elif is_arm32:
         conf.env.TARGET_ARCH = 'arm32'
+
+    if conf.options.maschine_plus:
+        if conf.options.desktop:
+            conf.fatal('Select only one hardware backend')
+        conf.check_cfg(package='hidapi-libusb', args=['--cflags', '--libs'], uselib_store='MASCHINE_HID')
+        conf.define('NORNS_MASCHINE_PLUS', 1)
+    conf.env.NORNS_MASCHINE_PLUS = conf.options.maschine_plus
 
     if conf.options.desktop:
         conf.check_cfg(package='sdl2', args=['--cflags', '--libs'])
