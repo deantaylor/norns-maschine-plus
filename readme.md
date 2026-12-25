@@ -1,3 +1,9 @@
+# Norns for Maschine+
+
+Experimental native standalone port for the Yocto-based Native Instruments Maschine+ developer OS (NativeOS 2.4.0, x86-64). Uses native framebuffer and HID input, ALSA with JACK2, and headless SuperCollider. No Verdandi runtime dependency. Shared dependencies live under `/data/norns-dev/deps`, exposed via `/data/local`. Build scripts: [platform/maschine-plus](platform/maschine-plus/). Source `platform/maschine-plus/shared-env.sh` and configure with `python3 waf configure --maschine-plus`. Do not install Debian packages or modify internal eMMC. First native compilation and standalone operation remain unverified.
+
+## Upstream documentation
+
 # norns
 _changes. travels. is open to possibilities._
 
