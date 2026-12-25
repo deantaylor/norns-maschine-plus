@@ -7,6 +7,11 @@
 #include "hardware/io.h"
 #include "hardware/screen/screens.h"
 
+#ifdef NORNS_MASCHINE_PLUS
+extern screen_ops_t screen_maschine_plus_ops;
+extern input_ops_t input_maschine_plus_ops;
+#endif
+
 io_ops_t *io_types[] = {
     (io_ops_t *)&enc_gpio_ops,
     (io_ops_t *)&key_gpio_ops,
@@ -14,6 +19,10 @@ io_ops_t *io_types[] = {
 #ifdef NORNS_DESKTOP
     (io_ops_t *)&screen_sdl_ops,
     (io_ops_t *)&input_sdl_ops,
+#endif
+#ifdef NORNS_MASCHINE_PLUS
+    (io_ops_t *)&screen_maschine_plus_ops,
+    (io_ops_t *)&input_maschine_plus_ops,
 #endif
     (io_ops_t *)NULL,
 };
