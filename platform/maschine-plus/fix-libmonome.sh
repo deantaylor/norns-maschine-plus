@@ -24,9 +24,15 @@ new = old + '''
     if (strcmp(serial, "monome") == 0)
         return &generic_grid;
 '''
+# Upgrade the earlier patch in place as well as supporting clean sources.
+previous = new
+new = new.replace('    if (strcmp(serial, "monome") == 0)\n        return &generic_grid;', '\tif (strcmp(serial, "monome") == 0) {\n\t\treturn &generic_grid;\n\t}')
 if new not in s:
-    assert old in s, "Unexpected libmonome source"
-    p.write_text(s.replace(old, new, 1))
+    if previous in s:
+        p.write_text(s.replace(previous, new, 1))
+    else:
+        assert old in s, "Unexpected libmonome source"
+        p.write_text(s.replace(old, new, 1))
 PY
 export CFLAGS="-I/data/local/include ${CFLAGS:-}"
 export LDFLAGS="-L/data/local/lib -Wl,-rpath,/data/local/lib ${LDFLAGS:-}"
