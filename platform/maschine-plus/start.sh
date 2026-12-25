@@ -5,6 +5,12 @@ REPO=$(cd "$HERE/../.." && pwd)
 . "$HERE/shared-env.sh"
 . "$HERE/runtime-home.sh"
 export NORNS_MASCHINE_PLUS_RESTART=1
+UPDATE_ROOT=/data/norns-dev/native-updates
+# Follow the active staged release when invoked from the original checkout.
+if [ -L "$UPDATE_ROOT/active" ]; then
+    ACTIVE=$(readlink -f "$UPDATE_ROOT/active")
+    if [ "$ACTIVE" != "$REPO" ]; then exec bash "$ACTIVE/platform/maschine-plus/start.sh"; fi
+fi
 mkdir -p "$HOME/dust/audio/tape" "$HOME/dust/code" "$HOME/dust/data" "$HOME/.local/share/SuperCollider/Extensions" "$HOME/.config/SuperCollider" "$HOME/logs"
 if [ ! -e "$HOME/norns" ]; then ln -s "$REPO" "$HOME/norns"; fi
 cp "$HERE/matronrc.lua" "$HOME/matronrc.lua"
@@ -75,5 +81,19 @@ while true; do
     wait "$NORNS_PID" || status=$?
     stop_runtime
     if [ "$status" -ne 75 ]; then exit "$status"; fi
+    if [ -f "$UPDATE_ROOT/pending" ]; then
+        NEXT=$(cat "$UPDATE_ROOT/pending")
+        case "$NEXT" in "$UPDATE_ROOT"/release-*) ;; *) exit 1 ;; esac
+        test -x "$NEXT/build/norns/norns"
+        test -f "$NEXT/platform/maschine-plus/start.sh"
+        test -L "$HOME/norns"
+        ln -sfn "$REPO" "$UPDATE_ROOT/previous"
+        ln -sfn "$NEXT" "$UPDATE_ROOT/active"
+        ln -sfn "$NEXT" "$HOME/norns"
+        rm -f "$UPDATE_ROOT/pending"
+        # Restore demo ownership before handing off to the new launcher.
+        cleanup
+        exec bash "$NEXT/platform/maschine-plus/start.sh"
+    fi
     echo "Restarting dedicated Norns runtime"
 done
