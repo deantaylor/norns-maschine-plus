@@ -3,7 +3,7 @@ set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 . "$HERE/shared-env.sh"
-export HOME=/data/norns-runtime
+. "$HERE/runtime-home.sh"
 export NORNS_MASCHINE_PLUS_RESTART=1
 mkdir -p "$HOME/dust/audio/tape" "$HOME/dust/code" "$HOME/dust/data" "$HOME/.local/share/SuperCollider/Extensions" "$HOME/.config/SuperCollider" "$HOME/logs"
 if [ ! -e "$HOME/norns" ]; then ln -s "$REPO" "$HOME/norns"; fi
