@@ -16,10 +16,10 @@ namespace {
 int brightness = 15, contrast = 127;
 double gamma_value = 1.0;
 bool inverted = false;
-struct State { int fd; void *map; size_t length; };
+struct State { int fd; void *map; size_t length; size_t stride; };
 int config(matron_io_t *io, lua_State *) {
     auto *s = static_cast<State *>(io->data);
-    s->fd = -1; s->map = MAP_FAILED; s->length = 0;
+    s->fd = -1; s->map = MAP_FAILED; s->length = 0; s->stride = 0;
     auto *fb = reinterpret_cast<matron_fb_t *>(io);
     fb->surface = nullptr; fb->cairo = nullptr;
     return 0;
@@ -54,8 +54,8 @@ int setup(matron_io_t *io) {
     if (s->length > fix.smem_len) { destroy(io); return -1; }
     s->map = mmap(nullptr, s->length, PROT_READ | PROT_WRITE, MAP_SHARED, s->fd, 0);
     if (s->map == MAP_FAILED) { destroy(io); return -1; }
-    fb->surface = cairo_image_surface_create_for_data(static_cast<unsigned char *>(s->map),
-        CAIRO_FORMAT_RGB24, 480, 272, fix.line_length);
+    s->stride = fix.line_length;
+    fb->surface = cairo_image_surface_create(CAIRO_FORMAT_RGB24, 480, 272);
     fb->cairo = cairo_create(fb->surface);
     if (cairo_status(fb->cairo) != CAIRO_STATUS_SUCCESS) { destroy(io); return -1; }
     return 0;
@@ -92,6 +92,10 @@ void paint(matron_fb_t *fb) {
         }
     }
     cairo_surface_mark_dirty(fb->surface);
+    auto *s = static_cast<State *>(fb->io.data);
+    auto *dest = static_cast<unsigned char *>(s->map);
+    for (int y = 0; y < 272; ++y)
+        memcpy(dest + y * s->stride, data + y * stride, 480 * sizeof(uint32_t));
 }
 }
 void maschine_plus_brightness(int v) { brightness = v; }
