@@ -13,55 +13,60 @@ cp "$REPO/sc/norns-config.sc" "$HOME/.local/share/SuperCollider/Extensions/"
 if [ ! -f "$HOME/.config/SuperCollider/sclang_conf.yaml" ]; then
     printf 'includePaths:\n  - %s/norns/sc/core\n  - %s/norns/sc/engines\n  - %s/dust\nexcludePaths: []\npostInlineWarnings: false\n' "$HOME" "$HOME" "$HOME" > "$HOME/.config/SuperCollider/sclang_conf.yaml"
 fi
-for cmd in jackd jack_lsp jack_connect sclang; do command -v "$cmd" >/dev/null || { echo "Missing $cmd"; exit 1; }; done
+for cmd in setsid jackd jack_lsp jack_connect sclang; do command -v "$cmd" >/dev/null || { echo "Missing $cmd"; exit 1; }; done
 test -x "$REPO/build/norns/norns"
 if pgrep -x norns >/dev/null || pgrep -x sclang >/dev/null || pgrep -x jackd >/dev/null; then
     echo "Stop existing Norns, SuperCollider and JACK processes before launching."
     exit 1
 fi
 JACK_PID= SC_PID= NORNS_PID= MAIDEN_PID= DEMO_ACTIVE=0
+stop_runtime() {
+    for p in "$MAIDEN_PID" "$NORNS_PID" "$SC_PID" "$JACK_PID"; do
+        if [ -n "$p" ]; then
+            kill -TERM -- "-$p" 2>/dev/null || true
+            wait "$p" 2>/dev/null || true
+        fi
+    done
+    MAIDEN_PID= NORNS_PID= SC_PID= JACK_PID=
+}
 cleanup() {
     trap - EXIT INT TERM
-    for p in "$MAIDEN_PID" "$NORNS_PID" "$SC_PID" "$JACK_PID"; do
-        if [ -n "$p" ]; then kill -TERM "$p" 2>/dev/null || true; wait "$p" 2>/dev/null || true; fi
-    done
+    stop_runtime
     if [ "$DEMO_ACTIVE" = 1 ]; then systemctl start ni-maschine-plus-demo || true; fi
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 if systemctl is-active --quiet ni-maschine-plus-demo; then DEMO_ACTIVE=1; systemctl stop ni-maschine-plus-demo; fi
-jackd -R -d alsa -d hw:Plus -r 48000 -p 128 -n 2 >"$HOME/logs/jack.log" 2>&1 &
-JACK_PID=$!
-for ((i=0;i<50;i++)); do
-    if jack_lsp >/dev/null 2>&1; then break; fi
-    kill -0 "$JACK_PID" 2>/dev/null || { cat "$HOME/logs/jack.log"; exit 1; }
-    sleep 0.2
-done
-jack_lsp >/dev/null
-cd "$REPO"
-# Start Matron/Crone first so SuperCollider can connect to Crone's ports.
-"$REPO/build/norns/norns" &
-NORNS_PID=$!
-for ((i=0;i<50;i++)); do
-    if jack_lsp 2>/dev/null | grep -qx 'crone:output_5'; then break; fi
-    kill -0 "$NORNS_PID" 2>/dev/null || exit 1
-    sleep 0.2
-done
-jack_lsp | grep -qx 'crone:output_5'
-sclang -D -i maiden >"$HOME/logs/sclang.log" 2>&1 &
-SC_PID=$!
-if [ -x /data/norns-dev/maiden/maiden-amd64 ]; then
-    bash "$HERE/start-maiden.sh" >"$HOME/logs/maiden.log" 2>&1 &
-    MAIDEN_PID=$!
-fi
-echo "JACK and SuperCollider logs: $HOME/logs/"
 while true; do
+    setsid jackd -R -d alsa -d hw:Plus -r 48000 -p 128 -n 2 >"$HOME/logs/jack.log" 2>&1 &
+    JACK_PID=$!
+    for ((i=0;i<50;i++)); do
+        if jack_lsp >/dev/null 2>&1; then break; fi
+        kill -0 "$JACK_PID" 2>/dev/null || { cat "$HOME/logs/jack.log"; exit 1; }
+        sleep 0.2
+    done
+    jack_lsp >/dev/null
+    cd "$REPO"
+    # Start Matron/Crone first so SuperCollider can connect to Crone's ports.
+    setsid "$REPO/build/norns/norns" &
+    NORNS_PID=$!
+    for ((i=0;i<50;i++)); do
+        if jack_lsp 2>/dev/null | grep -qx 'crone:output_5'; then break; fi
+        kill -0 "$NORNS_PID" 2>/dev/null || exit 1
+        sleep 0.2
+    done
+    jack_lsp | grep -qx 'crone:output_5'
+    setsid sclang -D -i maiden >"$HOME/logs/sclang.log" 2>&1 &
+    SC_PID=$!
+    if [ -x /data/norns-dev/maiden/maiden-amd64 ]; then
+        setsid bash "$HERE/start-maiden.sh" >"$HOME/logs/maiden.log" 2>&1 &
+        MAIDEN_PID=$!
+    fi
+    echo "JACK and SuperCollider logs: $HOME/logs/"
     status=0
     wait "$NORNS_PID" || status=$?
-    NORNS_PID=
+    stop_runtime
     if [ "$status" -ne 75 ]; then exit "$status"; fi
-    echo "Restarting Norns application (JACK and SuperCollider retained)"
-    "$REPO/build/norns/norns" &
-    NORNS_PID=$!
+    echo "Restarting dedicated Norns runtime"
 done
