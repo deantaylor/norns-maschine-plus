@@ -83,6 +83,27 @@ compare_releases = function(result)
   end
 
   _menu.timer:stop()
+  if native and not m.alt and tonumber(norns.version.update) >= tonumber(releases.stable.version) then
+    norns.system_cmd("git ls-remote https://github.com/deantaylor/norns-maschine-plus.git refs/heads/maschine-plus-native", if_same_visit(function(out)
+      local hash = tostring(out or ""):match("^([a-f0-9]+)%s")
+      if not hash or #hash ~= 40 then
+        m.message = "patch check failed"
+        m.stage = m.constants.MESSAGE
+        _menu.redraw()
+        return
+      end
+      norns.system_cmd("git -C /home/we/norns merge-base --is-ancestor " .. hash .. " HEAD 2>/dev/null && echo included", if_same_visit(function(result)
+        if tostring(result):find("included", 1, true) then
+          m.message = "up to date."
+          m.stage = m.constants.MESSAGE
+        else
+          m.stage = m.constants.CONFIRM
+        end
+        _menu.redraw()
+      end))
+    end))
+    return
+  end
   if m.alt==false and tonumber(norns.version.update) >= tonumber(releases.stable.version) then
     m.message = "up to date."
     m.stage = m.constants.MESSAGE
@@ -114,7 +135,7 @@ local function get_update()
         _norns.restart()
       else
         m.stage = m.constants.MESSAGE
-        m.message = "update failed"
+        m.message = tostring(result):find("native-update: unchanged", 1, true) and "up to date." or "update failed"
         _menu.redraw()
       end
     end)
