@@ -8,6 +8,7 @@ extern "C" {
 
 void clock_link_init();
 void clock_link_start();
+void clock_link_deinit();
 void clock_link_join_session();
 void clock_link_leave_session();
 void clock_link_set_quantum(double quantum);
