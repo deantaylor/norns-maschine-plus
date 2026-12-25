@@ -211,7 +211,11 @@ int launch_exe(int argc, char **argv) {
         }
     } while (!WIFEXITED(status) && !WIFSIGNALED(status));
 
+#ifdef NORNS_MASCHINE_PLUS
+    return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
+#else
     return 0;
+#endif
 }
 
 int main(int argc, char **argv) {
@@ -223,5 +227,9 @@ int main(int argc, char **argv) {
     nng_wss_register();
 
     setvbuf(stdout, NULL, _IONBF, 0);
+#ifdef NORNS_MASCHINE_PLUS
+    return launch_exe(argc, argv);
+#else
     launch_exe(argc, argv);
+#endif
 }
