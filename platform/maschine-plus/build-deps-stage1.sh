@@ -30,7 +30,8 @@ autobuild --disable-tests
 fetch libgpiod https://git.kernel.org/pub/scm/libs/libgpiod/libgpiod.git v1.6.4
 autobuild --disable-tools
 fetch liblo https://github.com/radarsat1/liblo.git 0.32
-autobuild
+autobuild --disable-doc
+pkg-config --exists liblo
 fetch nng https://github.com/nanomsg/nng.git v1.8.0
 cmake -S . -B build -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=ON -DNNG_TESTS=OFF -DNNG_TOOLS=OFF
 cmake --build build -j"$JOBS"
