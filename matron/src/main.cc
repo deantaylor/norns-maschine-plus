@@ -41,6 +41,9 @@
 #include "weaver.h"
 
 void print_version(void);
+#ifdef NORNS_MASCHINE_PLUS
+int maschine_plus_exit_status = 0;
+#endif
 
 void matron_cleanup(void) {
     dev_monitor_deinit();
@@ -58,7 +61,9 @@ void matron_cleanup(void) {
 #endif
     screen_results_deinit();
     fprintf(stderr, "matron shutdown complete\n");
+#ifndef NORNS_MASCHINE_PLUS
     exit(0);
+#endif
 }
 
 int matron_main(int argc, char **argv) {
@@ -121,7 +126,9 @@ int matron_main(int argc, char **argv) {
 
     // now is a good time to set our cleanup
     fprintf(stderr, "setting cleanup...\n");
+#ifndef NORNS_MASCHINE_PLUS
     atexit(matron_cleanup);
+#endif
 
     fprintf(stderr, "init input...\n");
     // start reading input to interpreter
@@ -146,7 +153,11 @@ int matron_main(int argc, char **argv) {
 
     // blocks until quit
     event_loop();
+#ifdef NORNS_MASCHINE_PLUS
+    return maschine_plus_exit_status;
+#else
     return 0;
+#endif
 }
 
 void print_version(void) {
