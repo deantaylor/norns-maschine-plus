@@ -8,6 +8,10 @@
 static platform_t p = PLATFORM_UNKNOWN;
 
 void init_platform() {
+#ifdef NORNS_MASCHINE_PLUS
+    p = PLATFORM_MASCHINE_PLUS;
+    return;
+#endif
     if (access("/sys/firmware/devicetree/base/model", F_OK) != -1) {
 
         FILE *fptr = fopen("/sys/firmware/devicetree/base/model", "r");
@@ -47,6 +51,8 @@ const char *platform_name() {
         return "pi3";
     case PLATFORM_PI4:
         return "pi4";
+    case PLATFORM_MASCHINE_PLUS:
+        return "maschine-plus";
     case PLATFORM_OTHER:
         return "other";
     default:
@@ -69,5 +75,5 @@ bool platform_factory() {
 }
 
 bool platform_shield() {
-    return !platform_factory();
+    return platform() != PLATFORM_MASCHINE_PLUS && !platform_factory();
 }
