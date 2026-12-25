@@ -1,5 +1,7 @@
 // Native Maschine+ framebuffer backend.
 #include <pthread.h>
+#include <cmath>
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -11,6 +13,9 @@
 #include "hardware/io.h"
 
 namespace {
+int brightness = 15, contrast = 127;
+double gamma_value = 1.0;
+bool inverted = false;
 struct State { int fd; void *map; size_t length; };
 int config(matron_io_t *io, lua_State *) {
     auto *s = static_cast<State *>(io->data);
@@ -57,8 +62,8 @@ int setup(matron_io_t *io) {
 }
 void bind(matron_fb_t *fb, cairo_surface_t *source) {
     cairo_identity_matrix(fb->cairo);
-    cairo_translate(fb->cairo, 0, 16);
-    cairo_scale(fb->cairo, 3.75, 3.75);
+    cairo_translate(fb->cairo, 9.6, 20.8);
+    cairo_scale(fb->cairo, 3.6, 3.6);
     cairo_set_source_surface(fb->cairo, source, 0, 0);
     cairo_pattern_set_filter(cairo_get_source(fb->cairo), CAIRO_FILTER_NEAREST);
     cairo_set_operator(fb->cairo, CAIRO_OPERATOR_SOURCE);
@@ -66,8 +71,33 @@ void bind(matron_fb_t *fb, cairo_surface_t *source) {
 void paint(matron_fb_t *fb) {
     cairo_paint(fb->cairo);
     cairo_surface_flush(fb->surface);
+    auto *data = cairo_image_surface_get_data(fb->surface);
+    int stride = cairo_image_surface_get_stride(fb->surface);
+    uint8_t lut[256];
+    for (int i = 0; i < 256; ++i) {
+        double x = i / 255.0;
+        if (inverted) x = 1.0 - x;
+        x = std::pow(x, gamma_value);
+        x = std::max(0.0, std::min(1.0, x * (contrast / 127.0)));
+        x *= (brightness + 1) / 16.0;
+        lut[i] = static_cast<uint8_t>(std::lround(x * 255));
+    }
+    for (int y = 0; y < 272; ++y) {
+        auto *row = reinterpret_cast<uint32_t *>(data + y * stride);
+        for (int x = 0; x < 480; ++x) {
+            if (x < 10 || x >= 470 || y < 21 || y >= 251) { row[x] = 0; continue; }
+            uint32_t p = row[x];
+            row[x] = (uint32_t(lut[(p >> 16) & 255]) << 16) |
+                     (uint32_t(lut[(p >> 8) & 255]) << 8) | lut[p & 255];
+        }
+    }
+    cairo_surface_mark_dirty(fb->surface);
 }
 }
+void maschine_plus_brightness(int v) { brightness = v; }
+void maschine_plus_contrast(int v) { contrast = v; }
+void maschine_plus_gamma(double v) { gamma_value = std::max(0.01, v); }
+void maschine_plus_invert(int v) { inverted = v != 0; }
 screen_ops_t screen_maschine_plus_ops = {
     {"screen:maschine_plus", IO_SCREEN, sizeof(State), config, setup, destroy},
     paint, bind
