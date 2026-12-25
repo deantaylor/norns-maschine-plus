@@ -241,6 +241,9 @@ norns.system_glob = _norns.system_glob
 
 -- system reset (restart sclang + main as one detached system command)
 _norns.reset = function()
+  if os.getenv("NORNS_MASCHINE_PLUS_RESTART") == "1" then
+    os.exit(75)
+  end
   _norns.system_action("reset", report_launch_failure("reset"))
 end
 
