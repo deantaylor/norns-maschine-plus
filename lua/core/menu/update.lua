@@ -27,6 +27,7 @@ local m = {
 
 releases = {}
 
+local native = os.getenv("NORNS_MASCHINE_PLUS_RESTART") == "1"
 local UPDATER = _path.home .. "/norns/update/update.sh"
 
 -- async callbacks, defined below their callers
@@ -67,10 +68,12 @@ end
 compare_releases = function(result)
   print(result)
   releases = {}
-  local manifest = load(result or "")
+  local env = { releases = {} }
+  local manifest = load(result or "", "releases", "t", env)
+  if manifest and pcall(manifest) then releases = env.releases end
   -- an http error body arrives as an ordinary callback, so it must fail here
   -- rather than error mid-callback
-  if not (manifest and pcall(manifest) and valid_release(releases.stable) and valid_release(releases.beta)) then
+  if not (manifest and valid_release(releases.stable) and valid_release(releases.beta)) then
     print("update: could not read the releases list")
     _menu.timer:stop()
     m.message = "check failed. try again."
@@ -92,6 +95,31 @@ end
 
 local function get_update()
   _menu.redraw()
+  if native then
+    local version = tostring(releases[m.install].version)
+    if not version:match("^%d%d%d%d%d%d$") then
+      m.stage = m.constants.MESSAGE
+      m.message = "invalid release"
+      _menu.redraw()
+      return
+    end
+    _menu.locked = true
+    m.stage = m.constants.INSTALLING
+    m.message = "building update"
+    start_tick_timer()
+    norns.system_cmd("/bin/bash /home/we/norns/platform/maschine-plus/update-native.sh " .. version, function(result)
+      _menu.timer:stop()
+      _menu.locked = false
+      if tostring(result):find("native-update: ok", 1, true) then
+        _norns.restart()
+      else
+        m.stage = m.constants.MESSAGE
+        m.message = "update failed"
+        _menu.redraw()
+      end
+    end)
+    return
+  end
   pcall(cleanup) -- shut down script
   norns.script.clear()
   _menu.locked = true
