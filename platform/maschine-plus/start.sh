@@ -62,6 +62,8 @@ while true; do
     jack_lsp >/dev/null
     cd "$REPO"
     # Start Matron/Crone first so SuperCollider can connect to Crone's ports.
+    export NORNS_NATIVE_READY="$HOME/logs/native-ready"
+    rm -f "$NORNS_NATIVE_READY"
     setsid "$REPO/build/norns/norns" &
     NORNS_PID=$!
     for ((i=0;i<50;i++)); do
@@ -75,6 +77,19 @@ while true; do
     if [ -x /data/norns-dev/maiden/maiden-amd64 ]; then
         setsid bash "$HERE/start-maiden.sh" >"$HOME/logs/maiden.log" 2>&1 &
         MAIDEN_PID=$!
+    fi
+    if [ "${NORNS_NATIVE_TRIAL:-}" = "$REPO" ]; then
+        for ((i=0;i<600;i++)); do
+            kill -0 "$NORNS_PID" 2>/dev/null || exit 1
+            kill -0 "$SC_PID" 2>/dev/null || exit 1
+            if [ -s "$NORNS_NATIVE_READY" ] && jack_lsp 2>/dev/null | grep -qx 'SuperCollider:out_1'; then
+                touch "$UPDATE_ROOT/trial-ready"
+                unset NORNS_NATIVE_TRIAL
+                break
+            fi
+            sleep 0.2
+        done
+        test -f "$UPDATE_ROOT/trial-ready" || exit 1
     fi
     echo "JACK and SuperCollider logs: $HOME/logs/"
     status=0
@@ -93,7 +108,16 @@ while true; do
         rm -f "$UPDATE_ROOT/pending"
         # Restore demo ownership before handing off to the new launcher.
         cleanup
-        exec bash "$NEXT/platform/maschine-plus/start.sh"
+        rm -f "$UPDATE_ROOT/trial-ready"
+        trial_status=0
+        NORNS_NATIVE_TRIAL="$NEXT" bash "$NEXT/platform/maschine-plus/start.sh" || trial_status=$?
+        if [ -f "$UPDATE_ROOT/trial-ready" ]; then
+            exit "$trial_status"
+        fi
+        echo "Updated runtime failed startup; restoring previous installation"
+        ln -sfn "$REPO" "$UPDATE_ROOT/active"
+        ln -sfn "$REPO" "$HOME/norns"
+        exec bash "$REPO/platform/maschine-plus/start.sh"
     fi
     echo "Restarting dedicated Norns runtime"
 done
