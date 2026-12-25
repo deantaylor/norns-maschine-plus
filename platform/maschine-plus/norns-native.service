@@ -1,0 +1,23 @@
+[Unit]
+Description=Norns native runtime on Maschine Plus
+After=local-fs.target
+RequiresMountsFor=/data/norns-dev /data/norns-runtime
+
+[Service]
+Type=simple
+User=we
+Group=we
+SupplementaryGroups=audio video dialout input
+Environment=HOME=/home/we
+Environment=NORNS_CONSOLE_HOST=0.0.0.0
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+# Only these fixed demo lifecycle commands run as root.
+ExecStartPre=+/bin/sh -c 'rm -f /run/norns-native-demo-was-active; if systemctl is-active --quiet ni-maschine-plus-demo; then touch /run/norns-native-demo-was-active && systemctl stop ni-maschine-plus-demo; fi'
+ExecStart=/bin/bash /home/we/norns/platform/maschine-plus/start.sh
+ExecStopPost=+/bin/sh -c 'if test -f /run/norns-native-demo-was-active; then systemctl start ni-maschine-plus-demo && rm -f /run/norns-native-demo-was-active; fi'
+KillMode=control-group
+TimeoutStopSec=30
+Restart=no
+
+# Intentionally no Install section: manual startup only.
