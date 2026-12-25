@@ -19,10 +19,10 @@ if pgrep -x norns >/dev/null || pgrep -x sclang >/dev/null || pgrep -x jackd >/d
     echo "Stop existing Norns, SuperCollider and JACK processes before launching."
     exit 1
 fi
-JACK_PID= SC_PID= NORNS_PID= DEMO_ACTIVE=0
+JACK_PID= SC_PID= NORNS_PID= MAIDEN_PID= DEMO_ACTIVE=0
 cleanup() {
     trap - EXIT INT TERM
-    for p in "$NORNS_PID" "$SC_PID" "$JACK_PID"; do
+    for p in "$MAIDEN_PID" "$NORNS_PID" "$SC_PID" "$JACK_PID"; do
         if [ -n "$p" ]; then kill -TERM "$p" 2>/dev/null || true; wait "$p" 2>/dev/null || true; fi
     done
     if [ "$DEMO_ACTIVE" = 1 ]; then systemctl start ni-maschine-plus-demo || true; fi
@@ -51,6 +51,10 @@ done
 jack_lsp | grep -qx 'crone:output_5'
 sclang -D -i maiden >"$HOME/logs/sclang.log" 2>&1 &
 SC_PID=$!
+if [ -x /data/norns-dev/maiden/maiden-amd64 ]; then
+    bash "$HERE/start-maiden.sh" >"$HOME/logs/maiden.log" 2>&1 &
+    MAIDEN_PID=$!
+fi
 echo "JACK and SuperCollider logs: $HOME/logs/"
 while true; do
     status=0
