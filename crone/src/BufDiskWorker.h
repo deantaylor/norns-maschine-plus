@@ -88,6 +88,7 @@ class BufDiskWorker {
   public:
     // initialize with sample rate
     static void init(int sr);
+    static void shutdown();
 
     // register a buffer to manage.
     // returns index to be used in work requests
