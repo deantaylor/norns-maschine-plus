@@ -88,6 +88,11 @@ _norns.startup_status.ok = function()
   -- report engines
   _norns.report_engines()
   wifi.init()
+  local ready = os.getenv("NORNS_NATIVE_READY")
+  if ready then
+    local f = io.open(ready, "w")
+    if f then f:write("ready\n"); f:close() end
+  end
 end
 
 _norns.startup_status.timeout = function()
