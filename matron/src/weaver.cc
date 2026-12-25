@@ -298,6 +298,14 @@ static int _sound_file_inspect(lua_State *l);
 static int _system_cmd(lua_State *l);
 /// launch a named system action detached in a transient systemd unit
 static int _system_action(lua_State *l);
+#ifdef NORNS_MASCHINE_PLUS
+extern int maschine_plus_exit_status;
+static int _native_exit(lua_State *l) {
+    maschine_plus_exit_status = lua_toboolean(l, 1) ? 75 : 0;
+    event_post(event_data_new(EVENT_QUIT));
+    return 0;
+}
+#endif
 static int _system_glob(lua_State *l);
 /// run command in child process, blocking (replaces `os.execute`)
 static int _execute(lua_State *l);
@@ -499,6 +507,9 @@ void w_init(void) {
     // util
     lua_register_norns("system_cmd", &_system_cmd);
     lua_register_norns("system_action", &_system_action);
+#ifdef NORNS_MASCHINE_PLUS
+    lua_register_norns("native_exit", &_native_exit);
+#endif
     lua_register_norns("system_glob", &_system_glob);
     lua_register_norns("execute", &_execute);
 
