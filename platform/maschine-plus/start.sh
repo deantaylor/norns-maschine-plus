@@ -4,6 +4,7 @@ HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 . "$HERE/shared-env.sh"
 export HOME=/data/norns-runtime
+export NORNS_MASCHINE_PLUS_RESTART=1
 mkdir -p "$HOME/dust/audio/tape" "$HOME/dust/code" "$HOME/dust/data" "$HOME/.local/share/SuperCollider/Extensions" "$HOME/.config/SuperCollider" "$HOME/logs"
 if [ ! -e "$HOME/norns" ]; then ln -s "$REPO" "$HOME/norns"; fi
 cp "$HERE/matronrc.lua" "$HOME/matronrc.lua"
@@ -51,4 +52,12 @@ jack_lsp | grep -qx 'crone:output_5'
 sclang -D -i maiden >"$HOME/logs/sclang.log" 2>&1 &
 SC_PID=$!
 echo "JACK and SuperCollider logs: $HOME/logs/"
-wait "$NORNS_PID"
+while true; do
+    status=0
+    wait "$NORNS_PID" || status=$?
+    NORNS_PID=
+    if [ "$status" -ne 75 ]; then exit "$status"; fi
+    echo "Restarting Norns application (JACK and SuperCollider retained)"
+    "$REPO/build/norns/norns" &
+    NORNS_PID=$!
+done
