@@ -41,8 +41,8 @@ void *poll(void *arg) {
                 if (delta > 500) delta -= 1000;
                 if (delta < -500) delta += 1000;
                 remainder[i] += delta;
-                int steps = remainder[i] / 10;
-                remainder[i] %= 10;
+                int steps = remainder[i] / 20;
+                remainder[i] %= 20;
                 if (steps) {
                     auto *ev = event_data_new(EVENT_ENC);
                     ev->enc.n = i + 1;
