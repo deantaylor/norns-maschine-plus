@@ -205,7 +205,7 @@ norns.shutdown = function()
   if os.getenv("NORNS_MASCHINE_PLUS_RESTART") == "1" then
     screen.clear()
     screen.update()
-    os.exit(0)
+    return _norns.native_exit(false)
   end
   _norns.system_action("shutdown", report_launch_failure("shutdown"))
 end
@@ -247,7 +247,7 @@ norns.system_glob = _norns.system_glob
 -- system reset (restart sclang + main as one detached system command)
 _norns.reset = function()
   if os.getenv("NORNS_MASCHINE_PLUS_RESTART") == "1" then
-    os.exit(75)
+    return _norns.native_exit(true)
   end
   _norns.system_action("reset", report_launch_failure("reset"))
 end
