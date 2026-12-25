@@ -28,3 +28,7 @@ Acceptance criteria:
 - Original Norns functionality and upstream installation scripts are preserved; Maschine+-specific adaptations are maintained separately and reviewed against upstream changes.
 - Dependencies remain in the dedicated prefix; no unnecessary changes to NativeOS, USB recognition, firmware or bootloader. Norns does not automatically start at boot.
 - Document launch, shutdown, update, rollback and recovery procedures, and verify audio, scripts, MIDI/grid, display, controls and Maiden.
+
+## Future launcher integration
+
+- [ ] Remove automatic stopping and restoration of `ni-maschine-plus-demo` from the Norns systemd service when the separate application launcher takes responsibility for application lifecycle and hardware ownership. Keep the current behavior until that integration is ready.
