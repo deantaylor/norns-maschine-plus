@@ -48,6 +48,8 @@ void battery_init() {
 }
 
 void battery_deinit() {
+    if (!platform_factory())
+        return;
     pthread_cancel(p);
 }
 
