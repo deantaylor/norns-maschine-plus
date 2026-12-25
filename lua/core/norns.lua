@@ -203,6 +203,8 @@ norns.shutdown = function()
   audio.level_dac(0)
   audio.headphone_gain(0)
   if os.getenv("NORNS_MASCHINE_PLUS_RESTART") == "1" then
+    screen.clear()
+    screen.update()
     os.exit(0)
   end
   _norns.system_action("shutdown", report_launch_failure("shutdown"))
