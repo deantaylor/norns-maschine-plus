@@ -60,11 +60,16 @@ int main(int argc, char **argv) {
         sidecar_client_init();
 
         crone_main();
-        matron_main(argc, argv);
+        int status = matron_main(argc, argv);
 
         matron_cleanup();
         crone_cleanup();
         sidecar_client_cleanup();
+#ifdef NORNS_MASCHINE_PLUS
+        return status;
+#else
+        (void)status;
+#endif
     }
     return 0;
 }
