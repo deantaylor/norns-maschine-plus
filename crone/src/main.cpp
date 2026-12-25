@@ -25,7 +25,7 @@ void crone_cleanup() {
     std::cout << "stopping clients" << std::endl;
     m->stop();
     sc->stop();
-    BufDiskWorker::shutdown();
+    crone::BufDiskWorker::shutdown();
     std::cout << "cleaning up clients..." << std::endl;
     m->cleanup();
     sc->cleanup();
