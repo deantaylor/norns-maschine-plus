@@ -32,6 +32,11 @@ if pgrep -x norns >/dev/null || pgrep -x sclang >/dev/null || pgrep -x jackd >/d
     echo "Stop existing Norns, SuperCollider and JACK processes before launching."
     exit 1
 fi
+# Stock Norns reads HOME/version.txt, not the source tree's version file.
+version=$(tr -d '[:space:]' < "$REPO/update/version.txt")
+[[ "$version" =~ ^[0-9]{6}$ ]] || { echo "Invalid Norns build version"; exit 1; }
+printf '%s\n' "$version" > "$HOME/version.txt.tmp"
+mv "$HOME/version.txt.tmp" "$HOME/version.txt"
 JACK_PID= SC_PID= NORNS_PID= MAIDEN_PID= DEMO_ACTIVE=0
 stop_runtime() {
     for p in "$MAIDEN_PID" "$NORNS_PID" "$SC_PID" "$JACK_PID"; do
