@@ -6,7 +6,7 @@ REPO=$(cd "$HERE/../.." && pwd)
 ROOT=/data/norns-dev/native-updates
 mkdir -p "$ROOT"
 version=${1:-}
-[[ "$version" =~ ^[0-9]{6}$ ]] || exit 1
+[[ "$version" = reinstall || "$version" =~ ^[0-9]{6}$ ]] || exit 1
 stage=$(mktemp -d "$ROOT/release-$version.XXXXXX")
 ok=0
 trap 'if [ "$ok" = 0 ]; then echo "native update failed; current installation unchanged" >&2; fi' EXIT
@@ -16,7 +16,8 @@ git -C "$REPO" diff --quiet
 git -C "$REPO" diff --cached --quiet
 git clone --no-hardlinks --no-checkout "$REPO" "$stage"
 git -C "$stage" checkout --detach "$(git -C "$REPO" rev-parse HEAD)"
-git -C "$stage" fetch https://github.com/deantaylor/norns-maschine-plus.git maschine-plus-native
+if [ "$version" != reinstall ]; then
+ git -C "$stage" fetch https://github.com/deantaylor/norns-maschine-plus.git maschine-plus-native
 patches=$(git -C "$stage" rev-parse FETCH_HEAD)
 git -C "$stage" -c user.name="Norns native updater" -c user.email="native-update@localhost" merge --no-edit "$patches"
 git -C "$stage" fetch https://github.com/monome/norns.git main
@@ -37,7 +38,8 @@ if [ "$(git -C "$stage" rev-parse HEAD^{tree})" = "$(git -C "$REPO" rev-parse HE
     echo "native-update: unchanged" >&3
     exit 0
 fi
-git -C "$stage" submodule update --init --recursive
+fi
+ git -C "$stage" submodule update --init --recursive
 cd "$stage"
 test -f platform/maschine-plus/start.sh
 test -f platform/maschine-plus/update-native.sh
