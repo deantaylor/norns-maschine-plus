@@ -44,7 +44,7 @@ int BufDiskWorker::registerBuffer(float *data, size_t frames) {
 
 void BufDiskWorker::requestJob(BufDiskWorker::Job &job) {
     qMut.lock();
-    jobQ.push(job);
+    if (!shouldQuit) jobQ.push(job);
     qMut.unlock();
     qCv.notify_one();
 }
@@ -96,11 +96,12 @@ void BufDiskWorker::requestRender(size_t idx, float start, float dur, int sample
 }
 
 void BufDiskWorker::workLoop() {
-    while (!shouldQuit) {
+    while (true) {
         Job job;
         {
             std::unique_lock<std::mutex> lock(qMut);
-            qCv.wait(lock, [] { return !jobQ.empty(); });
+            qCv.wait(lock, [] { return shouldQuit || !jobQ.empty(); });
+            if (shouldQuit && jobQ.empty()) return;
             job = jobQ.front();
             jobQ.pop();
             lock.unlock();
@@ -145,9 +146,20 @@ void BufDiskWorker::workLoop() {
 void BufDiskWorker::init(int sr) {
     sampleRate = sr;
     if (worker == nullptr) {
+        shouldQuit = false;
         worker = std::make_unique<std::thread>(std::thread(BufDiskWorker::workLoop));
-        worker->detach();
+
     }
+}
+
+void BufDiskWorker::shutdown() {
+    {
+        std::lock_guard<std::mutex> lock(qMut);
+        shouldQuit = true;
+    }
+    qCv.notify_all();
+    if (worker && worker->joinable()) worker->join();
+    worker.reset();
 }
 
 int BufDiskWorker::secToFrame(float seconds) {
