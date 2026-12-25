@@ -16,6 +16,9 @@ git -C "$REPO" diff --quiet
 git -C "$REPO" diff --cached --quiet
 git clone --no-hardlinks --no-checkout "$REPO" "$stage"
 git -C "$stage" checkout --detach "$(git -C "$REPO" rev-parse HEAD)"
+git -C "$stage" fetch https://github.com/deantaylor/norns-maschine-plus.git maschine-plus-native
+patches=$(git -C "$stage" rev-parse FETCH_HEAD)
+git -C "$stage" -c user.name="Norns native updater" -c user.email="native-update@localhost" merge --no-edit "$patches"
 git -C "$stage" fetch https://github.com/monome/norns.git main
 upstream=$(git -C "$stage" rev-parse FETCH_HEAD)
 # Find the official commit that introduced the requested release version.
@@ -29,6 +32,11 @@ done < <(git -C "$stage" log --first-parent --format=%H "$upstream" -- update/ve
 test -n "$target"
 git -C "$stage" merge-base HEAD "$target" >/dev/null
 git -C "$stage" -c user.name="Norns native updater" -c user.email="native-update@localhost" merge --no-edit "$target"
+if [ "$(git -C "$stage" rev-parse HEAD^{tree})" = "$(git -C "$REPO" rev-parse HEAD^{tree})" ]; then
+    ok=1
+    echo "native-update: unchanged" >&3
+    exit 0
+fi
 git -C "$stage" submodule update --init --recursive
 cd "$stage"
 test -f platform/maschine-plus/start.sh
