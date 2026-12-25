@@ -27,6 +27,12 @@
 #include "screen.h"
 #include "screen_results.h"
 
+#ifdef NORNS_MASCHINE_PLUS
+void maschine_plus_brightness(int);
+void maschine_plus_contrast(int);
+void maschine_plus_gamma(double);
+void maschine_plus_invert(int);
+#endif
 #define NUM_FONTS 69
 #define NUM_OPS 29
 
@@ -351,6 +357,8 @@ void screen_brightness(int v) {
 #ifndef NORNS_MASCHINE_PLUS
 
     ssd1322_set_brightness((uint8_t)v);
+#else
+    maschine_plus_brightness(v - 16);
 #endif
 }
 
@@ -363,6 +371,8 @@ void screen_contrast(int c) {
     }
 #ifndef NORNS_MASCHINE_PLUS
     ssd1322_set_contrast((uint8_t)c);
+#else
+    maschine_plus_contrast(c);
 #endif
 }
 
@@ -373,12 +383,16 @@ void screen_gamma(double g) {
 #ifndef NORNS_MASCHINE_PLUS
 
     ssd1322_set_gamma(g);
+#else
+    maschine_plus_gamma(g);
 #endif
 }
 
 void screen_invert(int inverted) {
 #ifndef NORNS_MASCHINE_PLUS
     ssd1322_set_display_mode((inverted != 0) ? SSD1322_DISPLAY_MODE_INVERT : SSD1322_DISPLAY_MODE_NORMAL);
+#else
+    maschine_plus_invert(inverted);
 #endif
 }
 
