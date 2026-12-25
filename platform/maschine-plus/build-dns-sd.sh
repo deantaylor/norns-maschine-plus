@@ -12,8 +12,17 @@ make -C avahi-common -j2
 make -C avahi-client -j2
 make -C avahi-compat-libdns_sd -j2
 make -C avahi-compat-libdns_sd install
-PC=$(find "$BUILD" -type f -name avahi-compat-libdns_sd.pc -print -quit)
-test -n "$PC"
-install -D -m 644 "$PC" "$PREFIX/lib/pkgconfig/avahi-compat-libdns_sd.pc"
 test -e "$PREFIX/lib/libdns_sd.so"
+test -f "$PREFIX/include/avahi-compat-libdns_sd/dns_sd.h"
+mkdir -p "$PREFIX/lib/pkgconfig"
+cat > "$PREFIX/lib/pkgconfig/avahi-compat-libdns_sd.pc" <<PC
+prefix=$PREFIX
+libdir=\${prefix}/lib
+includedir=\${prefix}/include/avahi-compat-libdns_sd
+Name: avahi-compat-libdns_sd
+Description: Avahi Bonjour compatibility library
+Version: 0.8
+Libs: -L\${libdir} -ldns_sd
+Cflags: -I\${includedir}
+PC
 PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig:${PKG_CONFIG_PATH:-}" pkg-config --modversion avahi-compat-libdns_sd
