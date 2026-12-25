@@ -71,6 +71,30 @@ state.resume = function()
     state.clock.midi_out = {}
   end
 
+  -- Restoring saved state can overwrite the automatic assignment of grids
+  -- discovered before the audio startup handshake. Preserve explicit saved
+  -- assignments and assign only unlisted connected grids to vacant ports.
+  local assigned = {}
+  for _, port in ipairs(grid.vports) do
+    assigned[port.name] = true
+  end
+  local connected = {}
+  for _, device in pairs(grid.devices) do
+    table.insert(connected, device)
+  end
+  table.sort(connected, function(a, b) return a.id < b.id end)
+  for _, device in ipairs(connected) do
+    if not assigned[device.name] then
+      for _, port in ipairs(grid.vports) do
+        if port.name == "none" then
+          port.name = device.name
+          assigned[device.name] = true
+          break
+        end
+      end
+    end
+  end
+
   -- update vports
   midi.update_devices()
   grid.update_devices()
