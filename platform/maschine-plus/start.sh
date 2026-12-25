@@ -9,6 +9,13 @@ mkdir -p "$HOME/dust/audio/tape" "$HOME/dust/code" "$HOME/dust/data" "$HOME/.loc
 if [ ! -e "$HOME/norns" ]; then ln -s "$REPO" "$HOME/norns"; fi
 cp "$HERE/matronrc.lua" "$HOME/matronrc.lua"
 cp "$REPO/sc/norns-config.sc" "$HOME/.local/share/SuperCollider/Extensions/"
+# Normalize legacy runtime aliases before Norns registers its class paths.
+SC_CONFIG="$HOME/.config/SuperCollider/sclang_conf.yaml"
+if [ -f "$SC_CONFIG" ] && grep -q '/data/norns-runtime/' "$SC_CONFIG"; then
+    cp -p "$SC_CONFIG" "$SC_CONFIG.pre-home-migration"
+    sed 's|/data/norns-runtime/|/home/we/|g' "$SC_CONFIG" | awk '!/^[[:space:]]*-[[:space:]]*\/home\/we\// || !seen[$0]++' > "$SC_CONFIG.tmp"
+    mv "$SC_CONFIG.tmp" "$SC_CONFIG"
+fi
 # Preconfigure class paths so the first sclang launch loads Norns.
 if [ ! -f "$HOME/.config/SuperCollider/sclang_conf.yaml" ]; then
     printf 'includePaths:\n  - %s/norns/sc/core\n  - %s/norns/sc/engines\n  - %s/dust\nexcludePaths: []\npostInlineWarnings: false\n' "$HOME" "$HOME" "$HOME" > "$HOME/.config/SuperCollider/sclang_conf.yaml"
