@@ -366,6 +366,21 @@ int is_dev_monome_grid(struct udev_device *dev) {
 
     vendor = udev_device_get_property_value(dev, "ID_VENDOR");
     model = udev_device_get_property_value(dev, "ID_MODEL");
+    // Yocto may expose USB identity under ID_USB_* rather than ID_*.
+    if (vendor == NULL)
+        vendor = udev_device_get_property_value(dev, "ID_USB_VENDOR");
+    if (model == NULL)
+        model = udev_device_get_property_value(dev, "ID_USB_MODEL");
+
+    // STM32 grid firmware with manufacturer "grid" and serial "monome".
+    const char *usb_vid = udev_device_get_property_value(dev, "ID_USB_VENDOR_ID");
+    const char *usb_pid = udev_device_get_property_value(dev, "ID_USB_MODEL_ID");
+    const char *usb_serial = udev_device_get_property_value(dev, "ID_USB_SERIAL_SHORT");
+    if (usb_vid && usb_pid && usb_serial && vendor &&
+        strcmp(usb_vid, "0483") == 0 && strcmp(usb_pid, "5740") == 0 &&
+        strcmp(vendor, "grid") == 0 && strcmp(usb_serial, "monome") == 0)
+        return 1;
+
     vendor_id = vendor != NULL ? vendor : udev_device_get_property_value(dev, "ID_VENDOR_ID");
     model_id = model != NULL ? model : udev_device_get_property_value(dev, "ID_MODEL_ID");
 
