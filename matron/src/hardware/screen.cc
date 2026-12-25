@@ -299,11 +299,10 @@ void screen_update(void) {
         screen_ops_t *fb_ops = (screen_ops_t *)io->ops;
         fb_ops->paint(fb);
     }
-    return;
-#endif
-
+#else
     cairo_surface_flush(surface);
     ssd1322_update(surface, surface_may_have_color);
+#endif
 }
 
 void screen_save(void) {
