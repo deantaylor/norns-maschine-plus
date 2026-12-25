@@ -28,6 +28,10 @@ if [ ! -f "$HOME/.config/SuperCollider/sclang_conf.yaml" ]; then
 fi
 for cmd in setsid jackd jack_lsp jack_connect sclang; do command -v "$cmd" >/dev/null || { echo "Missing $cmd"; exit 1; }; done
 test -x "$REPO/build/norns/norns"
+WRAPPER="$REPO/build/ws-wrapper/ws-wrapper"
+test -x "$WRAPPER"
+# Consoles execute code as the runtime user; default to loopback only.
+CONSOLE_HOST=${NORNS_CONSOLE_HOST:-127.0.0.1}
 if pgrep -x norns >/dev/null || pgrep -x sclang >/dev/null || pgrep -x jackd >/dev/null; then
     echo "Stop existing Norns, SuperCollider and JACK processes before launching."
     exit 1
@@ -69,7 +73,7 @@ while true; do
     # Start Matron/Crone first so SuperCollider can connect to Crone's ports.
     export NORNS_NATIVE_READY="$HOME/logs/native-ready"
     rm -f "$NORNS_NATIVE_READY"
-    setsid "$REPO/build/norns/norns" &
+    setsid "$WRAPPER" "ws://$CONSOLE_HOST:5555" "$REPO/build/norns/norns" &
     NORNS_PID=$!
     for ((i=0;i<50;i++)); do
         if jack_lsp 2>/dev/null | grep -qx 'crone:output_5'; then break; fi
@@ -77,7 +81,7 @@ while true; do
         sleep 0.2
     done
     jack_lsp | grep -qx 'crone:output_5'
-    setsid sclang -D -i maiden >"$HOME/logs/sclang.log" 2>&1 &
+    setsid "$WRAPPER" "ws://$CONSOLE_HOST:5556" sclang -D -i maiden >"$HOME/logs/sclang.log" 2>&1 &
     SC_PID=$!
     if [ -x /data/norns-dev/maiden/maiden-amd64 ]; then
         setsid bash "$HERE/start-maiden.sh" >"$HOME/logs/maiden.log" 2>&1 &
