@@ -269,7 +269,7 @@ void init_font_faces(void) {
     cairo_set_font_size(cr, 8.0);
 
     fprintf(stderr, "font setup OK.\n");
-#ifdef NORNS_DESKTOP
+#if defined(NORNS_DESKTOP) || defined(NORNS_MASCHINE_PLUS)
     matron_io_t *io;
     TAILQ_FOREACH(io, &io_queue, entries) {
         if (io->ops->type != IO_SCREEN)
@@ -288,7 +288,7 @@ void screen_deinit(void) {
 
 void screen_update(void) {
 
-#ifdef NORNS_DESKTOP
+#if defined(NORNS_DESKTOP) || defined(NORNS_MASCHINE_PLUS)
     matron_io_t *io;
     TAILQ_FOREACH(io, &io_queue, entries) {
         if (io->ops->type != IO_SCREEN)
