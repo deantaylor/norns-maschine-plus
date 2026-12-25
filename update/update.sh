@@ -16,6 +16,12 @@
 #   STATUS_FILE (failed:<step> when a critical step aborts) on screen.
 #   no failure path reboots.
 
+# Never run the stock system installer on the native Maschine+ runtime.
+if [ "${NORNS_MASCHINE_PLUS_RESTART:-}" = 1 ] || [ -L /home/we ] && [ "$(readlink -f /home/we)" = /data/norns-runtime ]; then
+    echo "Stock updater disabled on Maschine+; use SYSTEM > UPDATE." >&2
+    exit 1
+fi
+
 #---------------------------------
 #--- paths and constants
 
