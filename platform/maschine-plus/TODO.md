@@ -1,9 +1,13 @@
 # Maschine+ native port TODO
 
 ## Immediate integration
-- [ ] Fix libmonome opening the detected grid: verify installed source, support Yocto ID_USB_SERIAL_SHORT fallback, establish actual protocol before changing serial mapping.
-- [ ] Verify grid LED output and key events.
-- [ ] Verify audio playback and recording.
+- [x] Open detected grid using Yocto serial fallback and mext mapping; standalone LED test passed.
+- [x] Diagnose saved virtual grid port assignment; manual assignment confirmed working.
+- [ ] Verify automatic grid assignment fix on fresh startup.
+- [ ] Investigate initial serial EAGAIN warnings without global OS changes.
+- [x] Verify grid LED output and key events (awake).
+- [x] Verify audible synthesis and sequencing (awake, PolyPerc).
+- [ ] Verify audio input, sample playback and recording.
 - [ ] Fix early encoder events before Lua callback initialization.
 - [ ] Fix launcher stdin handling and verify shutdown.
 - [ ] Integrate Maiden and standalone systemd startup.
