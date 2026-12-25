@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 ROOT=/data/norns-dev/maiden
-export HOME=/data/norns-runtime
+. "$(dirname "$0")/runtime-home.sh"
 REPO=/data/norns-dev/norns-maschine-plus
 mkdir -p "$HOME/dust/data/sources" "$HOME/dust/data/catalogs"
 for source in "$ROOT"/maiden/dist/sources/*.json; do
