@@ -157,6 +157,10 @@ def build(bld):
     norns_cxxflags = ['-O3', '-Wall']
     norns_ldflags = ['-Wl,-export-dynamic']
 
+    if bld.env.NORNS_MASCHINE_PLUS:
+        # Stock Lua 5.3 headers require C linkage when used from C++.
+        norns_cxxflags += ['-include', 'lua.hpp']
+
     if bld.env.NORNS_PROFILE:
         norns_cxxflags += ['-pg']
         norns_ldflags += ['-pg']
