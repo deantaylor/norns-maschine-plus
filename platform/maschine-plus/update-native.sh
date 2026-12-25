@@ -1,0 +1,42 @@
+#!/bin/bash
+set -euo pipefail
+HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+REPO=$(cd "$HERE/../.." && pwd)
+. "$HERE/shared-env.sh"
+ROOT=/data/norns-dev/native-updates
+mkdir -p "$ROOT"
+version=${1:-}
+[[ "$version" =~ ^[0-9]{6}$ ]] || exit 1
+stage=$(mktemp -d "$ROOT/release-$version.XXXXXX")
+ok=0
+trap 'if [ "$ok" = 0 ]; then echo "native update failed; current installation unchanged" >&2; fi' EXIT
+exec 3>&1
+exec >>"$HOME/logs/native-update.log" 2>&1
+git -C "$REPO" diff --quiet
+git -C "$REPO" diff --cached --quiet
+git clone --no-hardlinks --no-checkout "$REPO" "$stage"
+git -C "$stage" checkout --detach "$(git -C "$REPO" rev-parse HEAD)"
+git -C "$stage" fetch https://github.com/monome/norns.git main
+upstream=$(git -C "$stage" rev-parse FETCH_HEAD)
+# Find the official commit that introduced the requested release version.
+target=
+while read -r commit; do
+    if [ "$(git -C "$stage" show "$commit:update/version.txt" 2>/dev/null | tr -d '[:space:]')" = "$version" ]; then
+        target=$commit
+        break
+    fi
+done < <(git -C "$stage" log --first-parent --format=%H "$upstream" -- update/version.txt)
+test -n "$target"
+git -C "$stage" merge-base HEAD "$target" >/dev/null
+git -C "$stage" -c user.name="Norns native updater" -c user.email="native-update@localhost" merge --no-edit "$target"
+git -C "$stage" submodule update --init --recursive
+cd "$stage"
+test -f platform/maschine-plus/start.sh
+test -f platform/maschine-plus/update-native.sh
+./waf configure --maschine-plus
+./waf build
+LD_BIND_NOW=1 ./build/norns/norns --check
+printf '%s\n' "$stage" > "$ROOT/pending.tmp"
+mv "$ROOT/pending.tmp" "$ROOT/pending"
+ok=1
+echo "native-update: ok" >&3
