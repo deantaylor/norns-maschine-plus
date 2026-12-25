@@ -12,6 +12,8 @@ make -C avahi-common -j2
 make -C avahi-client -j2
 make -C avahi-compat-libdns_sd -j2
 make -C avahi-compat-libdns_sd install
-install -D -m 644 "$BUILD/avahi-compat-libdns_sd.pc" "$PREFIX/lib/pkgconfig/avahi-compat-libdns_sd.pc"
+PC=$(find "$BUILD" -type f -name avahi-compat-libdns_sd.pc -print -quit)
+test -n "$PC"
+install -D -m 644 "$PC" "$PREFIX/lib/pkgconfig/avahi-compat-libdns_sd.pc"
 test -e "$PREFIX/lib/libdns_sd.so"
 PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig:${PKG_CONFIG_PATH:-}" pkg-config --modversion avahi-compat-libdns_sd
