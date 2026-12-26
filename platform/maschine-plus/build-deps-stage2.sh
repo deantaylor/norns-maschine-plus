@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 BASE=/data/norns-dev
 PREFIX=$BASE/deps
 SRC=$BASE/dependency-sources
@@ -30,9 +31,10 @@ Cflags: -I\${includedir}
 PC
 cd "$SRC"
 if [ ! -d libmonome/.git ]; then
-    git clone https://github.com/monome/libmonome.git
+    git clone --branch v1.4.11 https://github.com/monome/libmonome.git
 fi
 cd libmonome
+test "$(git rev-parse HEAD)" = "$(git rev-parse 'v1.4.11^{commit}')"
 python3 waf configure --prefix="$PREFIX"
 python3 waf build -j"$JOBS"
 python3 waf install
@@ -53,16 +55,5 @@ cd "$SRC"
 if [ ! -d avahi/.git ]; then
     git clone --depth 1 --branch v0.8 https://github.com/avahi/avahi.git
 fi
-cd avahi
-if [ ! -x configure ]; then
-    NOCONFIGURE=1 ./autogen.sh
-fi
-./configure --prefix="$PREFIX" --enable-compat-libdns_sd --disable-qt3 --disable-qt4 --disable-qt5 --disable-gtk --disable-gtk3 --disable-python --disable-mono --disable-monodoc --disable-doxygen-doc --disable-manpages --disable-xmltoman --disable-libdaemon --disable-autoipd
-make -j"$JOBS"
-make -C avahi-common install
-make -C avahi-client -j"$JOBS"
-make -C avahi-client install
-make -C avahi-compat-libdns_sd -j"$JOBS"
-make -C avahi-compat-libdns_sd install
-pkg-config --modversion avahi-compat-libdns_sd
+sh "$HERE/build-dns-sd.sh"
 printf '\nStage 2 complete.\n'
