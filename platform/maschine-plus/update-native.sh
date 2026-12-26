@@ -6,16 +6,21 @@ REPO=$(cd "$HERE/../.." && pwd)
 . "$HERE/shared-env.sh"
 ROOT=/data/norns-dev/native-updates
 mkdir -p "$ROOT"
+command -v flock >/dev/null || { echo "Missing flock" >&2; exit 1; }
+exec 9>"$ROOT/update.lock"
+flock -n 9 || { echo "Another native update is running" >&2; exit 1; }
+[ ! -e "$ROOT/pending" ] || { echo "An update is already pending activation" >&2; exit 1; }
 version=${1:-}
 [[ "$version" = reinstall || "$version" =~ ^[0-9]{6}$ ]] || exit 1
 stage=$(mktemp -d "$ROOT/release-$version.XXXXXX")
 ok=0
-trap 'if [ "$ok" = 0 ]; then echo "native update failed; current installation unchanged" >&2; fi' EXIT
+trap 'if [ "$ok" = 0 ]; then echo "native update failed; current installation unchanged; failed stage: $stage" >&2; fi' EXIT
 exec 3>&1
 exec >>"$HOME/logs/native-update.log" 2>&1
 git -C "$REPO" diff --quiet
 git -C "$REPO" diff --cached --quiet
 git clone --no-hardlinks --no-checkout "$REPO" "$stage"
+git -C "$stage" remote set-url origin https://github.com/deantaylor/norns-maschine-plus.git
 git -C "$stage" checkout --detach "$(git -C "$REPO" rev-parse HEAD)"
 if [ "$version" != reinstall ]; then
  git -C "$stage" fetch --no-recurse-submodules https://github.com/deantaylor/norns-maschine-plus.git maschine-plus-native
