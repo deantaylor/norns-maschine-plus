@@ -10,6 +10,10 @@ REPO=$(cd "$HERE/../.." && pwd)
 . "$HERE/runtime-home.sh"
 export NORNS_MASCHINE_PLUS_RESTART=1
 UPDATE_ROOT=/data/norns-dev/native-updates
+. "$HERE/release-state.sh"
+if [ -z "${NORNS_NATIVE_TRIAL:-}" ]; then
+    native_recover_trial
+fi
 # Follow the active staged release when invoked from the original checkout.
 if [ -L "$UPDATE_ROOT/active" ]; then
     ACTIVE=$(readlink -f "$UPDATE_ROOT/active")
@@ -99,6 +103,7 @@ while true; do
             kill -0 "$SC_PID" 2>/dev/null || exit 1
             if [ -s "$NORNS_NATIVE_READY" ] && jack_lsp 2>/dev/null | grep -qx 'SuperCollider:out_1'; then
                 touch "$UPDATE_ROOT/trial-ready"
+                rm -f "$UPDATE_ROOT/trial-in-progress"
                 unset NORNS_NATIVE_TRIAL
                 break
             fi
@@ -114,12 +119,14 @@ while true; do
     if [ -f "$UPDATE_ROOT/pending" ]; then
         NEXT=$(cat "$UPDATE_ROOT/pending")
         case "$NEXT" in "$UPDATE_ROOT"/release-*) ;; *) exit 1 ;; esac
-        test -x "$NEXT/build/norns/norns"
-        test -f "$NEXT/platform/maschine-plus/start.sh"
+        native_release_valid "$NEXT"
         test -L "$HOME/norns"
-        ln -sfn "$REPO" "$UPDATE_ROOT/previous"
-        ln -sfn "$NEXT" "$UPDATE_ROOT/active"
-        ln -sfn "$NEXT" "$HOME/norns"
+        rm -f "$UPDATE_ROOT/trial-ready"
+        printf '%s\n' "$REPO" > "$UPDATE_ROOT/trial-in-progress.tmp"
+        mv -f "$UPDATE_ROOT/trial-in-progress.tmp" "$UPDATE_ROOT/trial-in-progress"
+        native_link "$REPO" "$UPDATE_ROOT/previous"
+        native_link "$NEXT" "$UPDATE_ROOT/active"
+        native_link "$NEXT" "$HOME/norns"
         rm -f "$UPDATE_ROOT/pending"
         # The outer systemd service retains demo ownership across updates.
         cleanup
@@ -127,11 +134,11 @@ while true; do
         trial_status=0
         NORNS_NATIVE_TRIAL="$NEXT" bash "$NEXT/platform/maschine-plus/start.sh" || trial_status=$?
         if [ -f "$UPDATE_ROOT/trial-ready" ]; then
+            rm -f "$UPDATE_ROOT/trial-in-progress"
             exit "$trial_status"
         fi
         echo "Updated runtime failed startup; restoring previous installation"
-        ln -sfn "$REPO" "$UPDATE_ROOT/active"
-        ln -sfn "$REPO" "$HOME/norns"
+        native_recover_trial
         exec bash "$REPO/platform/maschine-plus/start.sh"
     fi
     echo "Restarting dedicated Norns runtime"
