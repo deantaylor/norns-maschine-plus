@@ -1,6 +1,6 @@
 # Norns for Maschine+
 
-Native standalone port for the Native Instruments Maschine+ developer USB OS (NativeOS 2.4.0, x86-64). Uses native framebuffer and HID input, ALSA/JACK2 and headless SuperCollider. No Verdandi runtime dependency.
+Native standalone port for the Native Instruments Maschine+ developer USB OS (NativeOS 2.4.0, x86-64). Uses native framebuffer and HID input, ALSA/JACK2 and headless SuperCollider.
 
 The existing installation has passed hardware regression, online updates, restart, sleep and rollback tests. See [validation results](platform/maschine-plus/VALIDATION.md). The consolidated clean-image installer still requires validation.
 
