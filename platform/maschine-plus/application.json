@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "norns",
+  "name": "Norns",
+  "platform": "maschine-plus",
+  "architecture": "x86_64",
+  "autostart": false,
+  "lifecycle": {
+    "type": "systemd",
+    "unit": "norns-native.service"
+  },
+  "installation": {
+    "type": "script",
+    "path": "platform/maschine-plus/install.sh",
+    "requires_root": true
+  },
+  "hardware": {
+    "displays": [
+      "left"
+    ],
+    "panel": "exclusive",
+    "audio": "exclusive"
+  },
+  "runtime_user": "we"
+}
