@@ -33,21 +33,8 @@ if find "$stage/norns/release/.git" -type f -path '*/hooks/*' -print -quit | gre
 fi
 # Reject local Git settings that could redirect execution or expose credentials.
 while IFS= read -r -d '' cfg; do
-    if git config --file "$cfg" --name-only --list | grep -Ei '^(credential\.|include\.|includeif\.|url\.|http\.|core\.(hookspath|sshcommand|fsmonitor|worktree)|filter\.|alias\.)' | grep -Eiv '^core\.worktree
-cp -a "$BASE/deps" "$stage/norns/deps"
-cp -a "$BASE/maiden/maiden" "$stage/norns/maiden/"
-cp -a "$BASE/maiden/maiden-amd64" "$stage/norns/maiden/"
-# Never package runtime HOME, dust, logs, credentials or build caches outside the release.
-rm -f "$stage/norns/maiden/maiden/maiden"
-cp "$HERE/application.json" "$stage/norns/application.json"
-archive="$OUT/norns-maschine-plus-$version-x86_64.tar.gz"
-test ! -e "$archive"
-tar --numeric-owner --owner=0 --group=0 -czf "$archive.part" -C "$stage" norns
-python3 "$HERE/validate-package.py" "$archive.part"
-mv "$archive.part" "$archive"
-sha256sum "$archive" > "$archive.sha256"
-echo "$archive"
- | grep -q .; then
+    keys=$(git config --file "$cfg" --name-only --list)
+    if printf '%s\n' "$keys" | grep -Ei '^(credential\.|include\.|includeif\.|url\.|http\.|core\.(hookspath|sshcommand|fsmonitor)|filter\.|alias\.)' >/dev/null; then
         echo "Unexpected Git configuration: $cfg" >&2; exit 1
     fi
 done < <(find "$stage/norns/release/.git" -type f -name config -print0)
