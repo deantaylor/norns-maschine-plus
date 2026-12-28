@@ -24,3 +24,7 @@ Reported successful on the existing native installation:
 - Clean developer image installation and distribution image validation.
 
 These results apply to the existing installation, not a clean-image installation. No internal eMMC or retail firmware modifications are required for these tests.
+
+## Follow-up validation — 2026-12-28
+
+Online fork update passed: commit 26dcdb9a1 activated in release-260819.wNJ4Vv; service active. User reported all ten regression checks passed: Awake audio, SC3 plugin-dependent script, grid input and LEDs, MIDI input/output, panel buttons/encoders/LEDs, display brightness/contrast, both Maiden consoles, script catalogue, tape recording/playback, and Softcut-based script. No matching sidecar/permission/resync errors were reported by the current-boot journal filter. This does not establish that the earlier sidecar issue is conclusively fixed. Online fork update and hardware regression items above are now satisfied for this installation; clean-image installation remains outstanding.
