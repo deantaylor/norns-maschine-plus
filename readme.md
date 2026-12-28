@@ -1,6 +1,69 @@
 # Norns for Maschine+
 
-Experimental native standalone port for the Yocto-based Native Instruments Maschine+ developer OS (NativeOS 2.4.0, x86-64). Uses native framebuffer and HID input, ALSA with JACK2, and headless SuperCollider. No Verdandi runtime dependency. Shared dependencies live under `/data/norns-dev/deps`, exposed via `/data/local`. Build scripts: [platform/maschine-plus](platform/maschine-plus/). Source `platform/maschine-plus/shared-env.sh` and configure with `python3 waf configure --maschine-plus`. Do not install Debian packages or modify internal eMMC. First native compilation and standalone operation remain unverified.
+Native standalone port for the Native Instruments Maschine+ developer USB OS (NativeOS 2.4.0, x86-64). Uses native framebuffer and HID input, ALSA/JACK2 and headless SuperCollider. No Verdandi runtime dependency.
+
+The existing installation has passed hardware regression, online updates, restart, sleep and rollback tests. See [validation results](platform/maschine-plus/VALIDATION.md). The consolidated clean-image installer still requires validation.
+
+## Recommended installation: SSH
+
+There is no application launcher or published precompiled package yet. The current installation route is SSH and a native source build.
+
+1. Prepare and boot the official NI developer USB image using NI's instructions. Do not use the stock retail OS for this procedure.
+2. Connect Maschine+ to your computer via USB networking. From a terminal, connect as root:
+
+   ```sh
+   ssh root@maschine-plus.local
+   ```
+
+   If hostname discovery fails, try 192.168.99.1 on macOS/Linux or 192.168.199.1 on Windows with the NI USB network connection.
+3. On a clean developer USB installation, run:
+
+   ```sh
+   mkdir -p /data/norns-dev
+   git clone --branch maschine-plus-native --single-branch https://github.com/deantaylor/norns-maschine-plus.git /data/norns-dev/norns-maschine-plus
+   cd /data/norns-dev/norns-maschine-plus
+   bash platform/maschine-plus/install.sh
+   ```
+
+   This builds dependencies, Maiden and Norns on the device. It needs internet access, build tools supplied by the developer environment and sufficient free space on /data. The installer refuses to overwrite an existing active installation. Clean-image execution is not yet verified; report errors rather than modifying system permissions or installing Debian packages.
+4. Start Norns manually:
+
+   ```sh
+   systemctl start norns-native
+   ```
+
+   Open Maiden at http://maschine-plus.local:8080 from your computer. Use a trusted network: the consoles allow code execution as the runtime user.
+
+## Operation over SSH
+
+```sh
+systemctl start norns-native
+systemctl stop norns-native
+systemctl restart norns-native
+systemctl status norns-native --no-pager
+journalctl -u norns-native -n 60 --no-pager
+```
+
+SYSTEM > SLEEP stops Norns without powering off Maschine+. The service temporarily suspends the NI demo and display console and restores them on exit if previously active. Norns does not start automatically at boot.
+
+To inspect installed services and USB files:
+
+```sh
+systemctl list-unit-files --type=service --no-pager
+ls -lah /data
+```
+
+To check the Norns installation:
+
+```sh
+bash /home/we/norns/platform/maschine-plus/check-installation.sh
+```
+
+Use SYSTEM > UPDATE for native application updates. Do not run Git operations on the runtime-owned release as root. Privileged systemd service changes require a separate administrator installation from a trusted source.
+
+## Distribution roadmap
+
+A downloadable precompiled package and separate application launcher are planned, not currently available. See [package design](platform/maschine-plus/PACKAGE.md). No modifications to internal eMMC, bootloader or retail firmware are required.
 
 ## Upstream documentation
 
