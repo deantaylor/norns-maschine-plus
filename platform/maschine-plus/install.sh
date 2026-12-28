@@ -7,7 +7,7 @@ ROOT=$BASE/native-updates
 RUNTIME=/data/norns-runtime
 [ "$(id -u)" = 0 ] || { echo "Run installer as root on the developer image" >&2; exit 1; }
 [ "$(uname -m)" = x86_64 ] && [ -c /dev/fb0 ] && [ -c /dev/fb1 ] || { echo "Expected Maschine Plus developer environment" >&2; exit 1; }
-for cmd in git go su systemctl useradd getent install; do
+for cmd in git go su systemctl useradd getent install flock; do
     command -v "$cmd" >/dev/null || { echo "Missing $cmd" >&2; exit 1; }
 done
 if systemctl is-active --quiet norns-native || pgrep -x norns >/dev/null; then
@@ -28,6 +28,7 @@ for group in audio video dialout input; do
 done
 . "$HERE/runtime-home.sh"
 install -d -o we -g we -m 755 "$RUNTIME" "$ROOT"
+su -s /bin/bash we -c 'mkdir -p /home/we/dust/audio/tape /home/we/dust/code /home/we/dust/data /home/we/logs'
 bash "$HERE/build-dependencies.sh"
 bash "$HERE/install-maiden.sh"
 stage=$(mktemp -d "$ROOT/release-initial.XXXXXX")
