@@ -9,4 +9,5 @@ for script in "$HERE"/*.sh; do
     echo "Syntax OK: ${script##*/}"
 done
 bash "$HERE/test-release-state.sh"
+python3 "$HERE/test-package.py"
 echo "Offline validation complete"
