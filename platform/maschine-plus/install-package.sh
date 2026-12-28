@@ -47,4 +47,5 @@ su -s /bin/bash we -c 'set -e; cd /data/norns-dev/native-updates/release-package
 install -m 644 "$HERE/norns-native.service" /etc/systemd/system/norns-native.service
 su -s /bin/bash we -c 'ln -s /data/norns-dev/native-updates/release-package /home/we/norns && ln -s /data/norns-dev/native-updates/release-package /data/norns-dev/native-updates/active'
 systemctl daemon-reload
-echo "Installed. Start manually: systemctl start norns-native"
+echo "Installation complete. Starting Norns for this session."
+systemctl start norns-native
