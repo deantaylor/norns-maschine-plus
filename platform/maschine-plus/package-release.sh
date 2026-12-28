@@ -17,11 +17,12 @@ test -x "$BASE/deps/bin/jackd"
 version=$(tr -d '[:space:]' < "$REPO/update/version.txt")
 [[ "$version" =~ ^[0-9]{6}$ ]]
 mkdir -p "$OUT"
-stage=$(mktemp -d)
+stage=$(mktemp -d "$BASE/package-build.XXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 mkdir -p "$stage/norns/release" "$stage/norns/maiden"
 # Preserve the source and Git metadata needed by the native updater.
 cp -a "$REPO/." "$stage/norns/release/"
+find "$stage/norns/release" -type d -name __pycache__ -prune -exec rm -rf {} +
 cp -a "$BASE/deps" "$stage/norns/deps"
 cp -a "$BASE/maiden/maiden" "$stage/norns/maiden/"
 cp -a "$BASE/maiden/maiden-amd64" "$stage/norns/maiden/"
@@ -31,6 +32,7 @@ cp "$HERE/application.json" "$stage/norns/application.json"
 archive="$OUT/norns-maschine-plus-$version-x86_64.tar.gz"
 test ! -e "$archive"
 tar --numeric-owner --owner=0 --group=0 -czf "$archive.part" -C "$stage" norns
+python3 "$HERE/validate-package.py" "$archive.part"
 mv "$archive.part" "$archive"
 sha256sum "$archive" > "$archive.sha256"
 echo "$archive"
