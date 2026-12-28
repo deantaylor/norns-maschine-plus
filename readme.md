@@ -26,7 +26,7 @@ There is no application launcher or published precompiled package yet. The curre
    ```
 
    This builds dependencies, Maiden and Norns on the device. It needs internet access, build tools supplied by the developer environment and sufficient free space on /data. The installer refuses to overwrite an existing active installation. Clean-image execution is not yet verified; report errors rather than modifying system permissions or installing Debian packages.
-4. Start Norns manually:
+4. Norns starts automatically after successful installation. For subsequent sessions, start it manually:
 
    ```sh
    systemctl start norns-native
@@ -44,7 +44,7 @@ systemctl status norns-native --no-pager
 journalctl -u norns-native -n 60 --no-pager
 ```
 
-SYSTEM > SLEEP stops Norns without powering off Maschine+. The service temporarily suspends the NI demo and display console and restores them on exit if previously active. Norns does not start automatically at boot.
+SYSTEM > SLEEP stops Norns without powering off Maschine+. The service temporarily suspends the NI demo and display console and restores them on exit if previously active. Norns starts once after installation, but does not start automatically at boot.
 
 To inspect installed services and USB files:
 
