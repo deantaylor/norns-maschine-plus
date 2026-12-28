@@ -12,10 +12,12 @@ Environment=HOME=/home/we
 Environment=NORNS_CONSOLE_HOST=0.0.0.0
 LimitRTPRIO=95
 LimitMEMLOCK=infinity
-# Only these fixed demo lifecycle commands run as root.
+# Only these fixed NI display/demo lifecycle commands run as root.
 ExecStartPre=+/bin/sh -c 'rm -f /run/norns-native-demo-was-active; if systemctl is-active --quiet ni-maschine-plus-demo; then touch /run/norns-native-demo-was-active && systemctl stop ni-maschine-plus-demo; fi'
+ExecStartPre=+/bin/sh -c 'rm -f /run/norns-native-console-was-active; if systemctl is-active --quiet ni-mh1071-console; then touch /run/norns-native-console-was-active && systemctl stop ni-mh1071-console; fi'
 ExecStart=/bin/bash /home/we/norns/platform/maschine-plus/start.sh
 ExecStopPost=+/bin/sh -c 'if test -f /run/norns-native-demo-was-active; then systemctl start ni-maschine-plus-demo && rm -f /run/norns-native-demo-was-active; fi'
+ExecStopPost=+/bin/sh -c 'if test -f /run/norns-native-console-was-active; then systemctl start ni-mh1071-console && rm -f /run/norns-native-console-was-active; fi'
 KillMode=control-group
 TimeoutStopSec=30
 Restart=no
