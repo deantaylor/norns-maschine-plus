@@ -42,4 +42,5 @@ su -s /bin/bash we -c 'set -e; cd "$1"; export HOME=/home/we; . platform/maschin
 install -m 644 "$HERE/norns-native.service" /etc/systemd/system/norns-native.service
 su -s /bin/bash we -c 'set -e; ln -s "$1" /home/we/norns; ln -s "$1" /data/norns-dev/native-updates/active' -- "$stage"
 systemctl daemon-reload
-echo "Installation complete. Start manually: systemctl start norns-native"
+echo "Installation complete. Starting Norns for this session."
+systemctl start norns-native
