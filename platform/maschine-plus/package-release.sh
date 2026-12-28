@@ -38,6 +38,13 @@ while IFS= read -r -d '' cfg; do
         echo "Unexpected Git configuration: $cfg" >&2; exit 1
     fi
 done < <(find "$stage/norns/release/.git" -type f -name config -print0)
+# Consolidate Git packs in the private copy, retaining reachable history.
+# Limit memory and threads for the target device.
+echo "Repacking staged Git history"
+du -sh "$stage/norns/release/.git"
+git --git-dir="$stage/norns/release/.git" -c pack.threads=1 -c pack.windowMemory=64m -c pack.deltaCacheSize=32m repack -a -d
+git --git-dir="$stage/norns/release/.git" fsck --connectivity-only --no-dangling
+du -sh "$stage/norns/release/.git"
 cp -a "$BASE/deps" "$stage/norns/deps"
 cp -a "$BASE/maiden/maiden" "$stage/norns/maiden/"
 cp -a "$BASE/maiden/maiden-amd64" "$stage/norns/maiden/"
